@@ -1,0 +1,46 @@
+# Environment files (contain secrets)
+.env
+.env.local
+.env.*.local
+
+# Generated files (auto-generated, do not commit)
+apps/*/generated/
+
+# Evidence files (test run outputs)
+evidence/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test coverage
+htmlcov/
+.coverage
+.pytest_cache/
+
+# Distribution
+dist/
+build/
+*.egg-info/

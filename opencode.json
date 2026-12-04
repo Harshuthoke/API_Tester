@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "api-tester": {
+      "type": "local",
+      "command": ["python", "-m", "mcp_server.server"],
+      "cwd": "D:/Python_Projects/API_Tester",
+      "env": {
+        "PATH": "D:/Python_Projects/API_Tester/venv/Scripts"
+      }
+    }
+  }
+}

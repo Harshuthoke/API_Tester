@@ -1,0 +1,22 @@
+# Configuration for the "payments" app under test.
+# All secret values are referenced by environment variable NAMES.
+# Never put real secrets in this file.
+
+base_url: "http://127.0.0.1:8000"
+openapi_url: "http://127.0.0.1:8000/openapi.json"
+
+# Database connection via environment variable names.
+# The actual values live in the root .env file (not committed).
+db:
+  host_env: "TESTER_DB_HOST"
+  port_env: "TESTER_DB_PORT"
+  database_env: "TESTER_DB_NAME"
+  user_env: "TESTER_DB_USER"
+  password_env: "TESTER_DB_PASSWORD"
+
+# Default values if env vars are not set (for local convenience only).
+# These are NOT secrets - just localhost defaults.
+db_defaults:
+  host: "localhost"
+  port: 5432
+  database: "payments_demo"
