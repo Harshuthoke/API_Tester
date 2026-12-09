@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Tester - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #fff;
+            --bg-tertiary: #f9fafb;
+            --border-color: #e5e7eb;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --text-muted: #9ca3af;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --card-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .dark {
+            --bg-primary: #111827;
+            --bg-secondary: #1f2937;
+            --bg-tertiary: #374151;
+            --border-color: #4b5563;
+            --text-primary: #f9fafb;
+            --text-secondary: #d1d5db;
+            --text-muted: #9ca3af;
+            --accent: #60a5fa;
+            --accent-hover: #93c5fd;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --card-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg-primary); color: var(--text-primary); transition: background 0.2s, color 0.2s; }
+        .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+        @media (max-width: 1024px) { .layout { grid-template-columns: 1fr; } }
+        
+        /* Sidebar */
+        .sidebar { background: var(--bg-secondary); border-right: 1px solid var(--border-color); padding: 1.5rem; overflow-y: auto; position: sticky; top: 0; height: 100vh; transition: background 0.2s, border-color 0.2s; }
+        .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color); }
+        .sidebar-title { font-size: 1.125rem; font-weight: 700; color: var(--text-primary); }
+        .user-badge { font-size: 0.625rem; font-weight: 600; padding: 0.125rem 0.5rem; border-radius: 9999px; text-transform: uppercase; }
+        .user-badge.admin { background: #fef3c7; color: #92400e; }
+        .user-badge.qa_lead { background: #dbeafe; color: #1e40af; }
+        .user-badge.viewer { background: #f3f4f6; color: #6b7280; }
+        .dark .user-badge.admin { background: #92400e; color: #fef3c7; }
+        .dark .user-badge.qa_lead { background: #1e40af; color: #dbeafe; }
+        .dark .user-badge.viewer { background: #4b5563; color: #f3f4f6; }
+        .nav { display: flex; flex-direction: column; gap: 0.25rem; }
+        .nav-link { padding: 0.625rem 1rem; border-radius: 8px; color: var(--text-secondary); font-weight: 500; text-decoration: none; transition: all 0.15s; }
+        .nav-link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-link.active { background: var(--accent); color: #fff; }
+        .sidebar-section { margin-top: 2rem; }
+        .sidebar-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.5rem; }
+        .btn-logout { width: 100%; padding: 0.625rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-secondary); font-weight: 500; cursor: pointer; transition: all 0.15s; }
+        .btn-logout:hover { background: var(--bg-tertiary); border-color: var(--danger); color: var(--danger); }
+        
+        /* Main */
+        .main { padding: 2rem; overflow-y: auto; background: var(--bg-primary); transition: background 0.2s; }
+        .main-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .main-title { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); }
+        .btn-toggle { padding: 0.5rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-secondary); font-weight: 500; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 0.5rem; }
+        .btn-toggle:hover { background: var(--bg-tertiary); }
+        
+        /* KPI Cards */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .kpi-card { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.5rem; box-shadow: var(--card-shadow); }
+        .kpi-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.5rem; }
+        .kpi-value { font-size: 2.5rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
+        .kpi-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; }
+        
+        /* Charts Row */
+        .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+        @media (max-width: 768px) { .charts-row { grid-template-columns: 1fr; } }
+        .chart-card { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.5rem; box-shadow: var(--card-shadow); }
+        .chart-title { font-weight: 600; margin-bottom: 1rem; color: var(--text-primary); }
+        .chart-wrapper { height: 300px; position: relative; }
+        
+        /* Recent Runs Table */
+        .table-card { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; box-shadow: var(--card-shadow); }
+        .table-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .table-title { font-weight: 600; color: var(--text-primary); }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { padding: 1rem 1.5rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        .table th { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); background: var(--bg-tertiary); }
+        .table td { font-size: 0.875rem; color: var(--text-primary); }
+        .table tr:last-child td { border-bottom: none; }
+        .table tr:hover td { background: var(--bg-tertiary); }
+        .verdict-badge { padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 700; }
+        .verdict-badge.pass { background: #dcfce7; color: #166534; }
+        .verdict-badge.fail { background: #fee2e2; color: #991b1b; }
+        .verdict-badge.running { background: #fef3c7; color: #92400e; }
+        .verdict-badge.none { background: var(--bg-tertiary); color: var(--text-muted); }
+        
+        /* Loading */
+        .loading { display: flex; align-items: center; justify-content: center; padding: 3rem; color: var(--text-muted); }
+        .spinner { width: 24px; height: 24px; border: 2px solid var(--border-color); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 1rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); }
+        
+        /* Skeleton Loading */
+        .skeleton { background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--border-color) 50%, var(--bg-tertiary) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 4px; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .skeleton-text { height: 1rem; margin-bottom: 0.5rem; }
+        .skeleton-title { height: 1.5rem; width: 60%; margin-bottom: 1rem; }
+        .skeleton-card { height: 120px; }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <span class="sidebar-title">API Tester</span>
+                <span class="user-badge" id="userRoleBadge">Viewer</span>
+            </div>
+            <nav class="nav">
+                <a href="/dashboard.html" class="nav-link active">Dashboard</a>
+                <a href="/report.html" class="nav-link">Reports</a>
+                <a href="/allure/" class="nav-link" target="_blank">Allure Report</a>
+            </nav>
+            <div class="sidebar-section">
+                <div class="sidebar-label">Account</div>
+                <button class="btn-logout" id="logoutBtn">Sign Out</button>
+            </div>
+        </aside>
+        
+        <!-- Main -->
+        <main class="main">
+            <header class="main-header">
+                <h1 class="main-title">Dashboard</h1>
+                <button class="btn-toggle" id="darkModeToggle" title="Toggle dark mode">
+                    <svg id="darkModeIcon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                    <span id="darkModeText">Dark</span>
+                </button>
+            </header>
+            
+            <!-- KPI Cards -->
+            <div class="kpi-grid" id="kpiGrid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Runs</div>
+                    <div class="kpi-value" id="kpiTotalRuns">-</div>
+                    <div class="kpi-sub">All time</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Pass Rate</div>
+                    <div class="kpi-value" id="kpiPassRate">-</div>
+                    <div class="kpi-sub">Last 30 days</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Avg Duration</div>
+                    <div class="kpi-value" id="kpiAvgDuration">-</div>
+                    <div class="kpi-sub">Last 30 days</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Critical Failures</div>
+                    <div class="kpi-value" id="kpiCriticalFails">-</div>
+                    <div class="kpi-sub">Last 30 days</div>
+                </div>
+            </div>
+            
+            <!-- Charts -->
+            <div class="charts-row">
+                <div class="chart-card">
+                    <div class="chart-title">Pass Rate Trend (30 Days)</div>
+                    <div class="chart-wrapper">
+                        <canvas id="passRateChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">Failure Categories</div>
+                    <div class="chart-wrapper">
+                        <canvas id="failureCategoriesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Runs -->
+            <div class="table-card">
+                <div class="table-header">
+                    <span class="table-title">Recent Runs</span>
+                </div>
+                <table class="table" id="runsTable">
+                    <thead>
+                        <tr>
+                            <th>Run ID</th>
+                            <th>Prompt</th>
+                            <th>Verdict</th>
+                            <th>Duration</th>
+                            <th>Started</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="runsTableBody">
+                        <tr><td colspan="6" class="loading"><span class="spinner"></span>Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Auth check
+        const token = localStorage.getItem('api_tester_token');
+        if (!token) {
+            window.location.href = '/login.html';
+        }
+        
+        const headers = { 'Authorization': `Bearer ${token}` };
+        let passRateChart = null;
+        let failureCategoriesChart = null;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadUserInfo();
+            await loadDashboard();
+        });
+        
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/auth/me', { headers });
+                if (response.ok) {
+                    const user = await response.json();
+                    document.getElementById('userRoleBadge').textContent = user.role;
+                    document.getElementById('userRoleBadge').className = `user-badge ${user.role}`;
+                } else if (response.status === 401) {
+                    localStorage.removeItem('api_tester_token');
+                    window.location.href = '/login.html';
+                }
+            } catch (err) {
+                console.error('Failed to load user info:', err);
+            }
+        }
+        
+        async function loadDashboard() {
+            try {
+                const [statsRes, runsRes] = await Promise.all([
+                    fetch('/api/dashboard/stats?days=30', { headers }),
+                    fetch('/api/dashboard/recent?limit=10', { headers })
+                ]);
+                
+                if (!statsRes.ok || !runsRes.ok) throw new Error('Failed to load dashboard');
+                
+                const stats = await statsRes.json();
+                const runs = await runsRes.json();
+                
+                renderKPIs(stats);
+                renderCharts(stats);
+                renderRunsTable(runs);
+            } catch (err) {
+                console.error('Dashboard load error:', err);
+                document.getElementById('runsTableBody').innerHTML = 
+                    '<tr><td colspan="6" style="text-align:center;color:#ef4444;">Failed to load dashboard</td></tr>';
+            }
+        }
+        
+        function renderKPIs(stats) {
+            document.getElementById('kpiTotalRuns').textContent = stats.total_runs ?? '-';
+            document.getElementById('kpiPassRate').textContent = stats.pass_rate ? `${stats.pass_rate}%` : '-';
+            document.getElementById('kpiAvgDuration').textContent = stats.avg_duration ? `${stats.avg_duration}s` : '-';
+            document.getElementById('kpiCriticalFails').textContent = stats.critical_failures ?? '-';
+        }
+        
+        function renderCharts(stats) {
+            // Pass Rate Trend
+            const passRateCtx = document.getElementById('passRateChart').getContext('2d');
+            if (passRateChart) passRateChart.destroy();
+            passRateChart = new Chart(passRateCtx, {
+                type: 'line',
+                data: {
+                    labels: stats.trend?.labels || [],
+                    datasets: [{
+                        label: 'Pass Rate %',
+                        data: stats.trend?.pass_rates || [],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59,130,246,0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { min: 0, max: 100, ticks: { callback: v => v + '%' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+            
+            // Failure Categories
+            const failCtx = document.getElementById('failureCategoriesChart').getContext('2d');
+            if (failureCategoriesChart) failureCategoriesChart.destroy();
+            failureCategoriesChart = new Chart(failCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: stats.failure_categories?.labels || [],
+                    datasets: [{
+                        data: stats.failure_categories?.values || [],
+                        backgroundColor: ['#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { padding: 15, font: { size: 11 } } } },
+                    cutout: '65%'
+                }
+            });
+        }
+        
+        function renderRunsTable(runs) {
+            const tbody = document.getElementById('runsTableBody');
+            if (!runs || runs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No runs yet. <a href="/index.html" style="color:#3b82f6;">Run a test</a></td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = runs.map(run => {
+                const verdict = run.verdict?.toLowerCase() || (run.status === 'running' ? 'running' : 'none');
+                const verdictLabel = run.verdict || (run.status === 'running' ? 'Running' : '-');
+                const duration = run.finished_at && run.started_at 
+                    ? Math.round((new Date(run.finished_at) - new Date(run.started_at)) / 1000) + 's'
+                    : '-';
+                
+                return `
+                    <tr style="cursor:pointer;" onclick="window.location.href='/report.html?run_id=${run.run_id}'">
+                        <td><code style="font-size:0.75rem;">${run.run_id}</code></td>
+                        <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(run.prompt)}</td>
+                        <td><span class="verdict-badge ${verdict}">${verdictLabel}</span></td>
+                        <td>${duration}</td>
+                        <td>${formatDate(run.started_at)}</td>
+                        <td><a href="/report.html?run_id=${run.run_id}" style="color:#3b82f6;font-size:0.8rem;">View</a></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function formatDate(iso) {
+            if (!iso) return '-';
+            const d = new Date(iso);
+            return d.toLocaleString(undefined, { 
+                month: 'short', day: 'numeric', 
+                hour: '2-digit', minute: '2-digit' 
+            });
+        }
+        
+        // Dark Mode Toggle
+        function initDarkMode() {
+            const toggle = document.getElementById('darkModeToggle');
+            const icon = document.getElementById('darkModeIcon');
+            const text = document.getElementById('darkModeText');
+            
+            // Check saved preference
+            const isDark = localStorage.getItem('darkMode') === 'true';
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707.707" />';
+                text.textContent = 'Light';
+            }
+            
+            toggle.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('darkMode', isDark);
+                
+                if (isDark) {
+                    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707.707" />';
+                    text.textContent = 'Light';
+                } else {
+                    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />';
+                    text.textContent = 'Dark';
+                }
+                
+                // Update charts for dark mode
+                updateChartsTheme(isDark);
+            });
+        }
+        
+        function updateChartsTheme(isDark) {
+            const textColor = isDark ? '#d1d5db' : '#6b7280';
+            const gridColor = isDark ? '#4b5563' : '#e5e7eb';
+            
+            if (passRateChart) {
+                passRateChart.options.scales.x.grid.color = gridColor;
+                passRateChart.options.scales.y.grid.color = gridColor;
+                passRateChart.options.scales.x.ticks.color = textColor;
+                passRateChart.options.scales.y.ticks.color = textColor;
+                passRateChart.update();
+            }
+            
+            if (failureCategoriesChart) {
+                failureCategoriesChart.options.plugins.legend.labels.color = textColor;
+                failureCategoriesChart.update();
+            }
+        }
+        
+        // Initialize dark mode on load
+        initDarkMode();
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('api_tester_token');
+            localStorage.removeItem('api_tester_user');
+            window.location.href = '/login.html';
+        });
+    </script>
+</body>
+</html>

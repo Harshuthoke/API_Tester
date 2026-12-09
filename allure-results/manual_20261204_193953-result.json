@@ -1,0 +1,54 @@
+{
+  "uuid": "manual_20261204_193953",
+  "historyId": "manual_20261204_193953",
+  "name": "",
+  "fullName": "API Test: ",
+  "labels": [
+    {
+      "name": "framework",
+      "value": "api-tester"
+    },
+    {
+      "name": "language",
+      "value": "python"
+    },
+    {
+      "name": "thread",
+      "value": "main"
+    },
+    {
+      "name": "test-type",
+      "value": "positive"
+    }
+  ],
+  "links": [],
+  "parameters": [],
+  "steps": [
+    {
+      "name": "Step 1: call_api",
+      "start": 1796393393000,
+      "stop": 1796393393239,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"method\": \"GET\",\n  \"url\": \"http://127.0.0.1:8000/api/users/2\",\n  \"headers\": {\n    \"Content-Type\": \"application/json\"\n  },\n  \"body\": null\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"status_code\": 401,\n  \"response_body\": {\n    \"detail\": \"Missing bearer token\"\n  },\n  \"duration_ms\": 239.31\n}"
+        }
+      ],
+      "parameters": []
+    }
+  ],
+  "start": 1796393393000,
+  "stop": 1796397807211,
+  "status": "broken",
+  "statusDetails": null,
+  "description": "",
+  "descriptionHtml": null
+}

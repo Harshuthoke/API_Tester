@@ -1,0 +1,98 @@
+{
+  "uuid": "run_20261204_195212_ae2f4928",
+  "historyId": "run_20261204_195212_ae2f4928",
+  "name": "Test the register API and verify the user is saved in the database",
+  "fullName": "API Test: Test the register API and verify the user is saved in the database",
+  "labels": [
+    {
+      "name": "framework",
+      "value": "api-tester"
+    },
+    {
+      "name": "language",
+      "value": "python"
+    },
+    {
+      "name": "thread",
+      "value": "main"
+    },
+    {
+      "name": "feature",
+      "value": "register"
+    },
+    {
+      "name": "test-type",
+      "value": "positive"
+    }
+  ],
+  "links": [],
+  "parameters": [],
+  "steps": [
+    {
+      "name": "Step 1: call_api",
+      "start": 1796394158000,
+      "stop": 1796394158595,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"method\": \"POST\",\n  \"url\": \"http://127.0.0.1:8000/api/register\",\n  \"headers\": {\n    \"Content-Type\": \"application/json\"\n  },\n  \"body\": {\n    \"email\": \"autotest_20261204_185930@test.com\",\n    \"fullName\": \"Auto Test User\",\n    \"password\": \"***MASKED***\"\n  }\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"status_code\": 409,\n  \"response_body\": {\n    \"detail\": \"Email already registered\"\n  },\n  \"duration_ms\": 595.79\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 2: call_api",
+      "start": 1796394163000,
+      "stop": 1796394163506,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"method\": \"POST\",\n  \"url\": \"http://127.0.0.1:8000/api/register\",\n  \"headers\": {\n    \"Content-Type\": \"application/json\"\n  },\n  \"body\": {\n    \"email\": \"autotest_20261204_185931@test.com\",\n    \"fullName\": \"Auto Test User\",\n    \"password\": \"***MASKED***\"\n  }\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"status_code\": 201,\n  \"response_body\": {\n    \"userId\": 5,\n    \"message\": \"User registered successfully\"\n  },\n  \"duration_ms\": 506.72\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 3: run_db_query",
+      "start": 1796394166000,
+      "stop": 1796394166055,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"sql\": \"SELECT id, email, full_name, password_hash, status FROM users WHERE email = 'autotest_20261204_185931@test.com' LIMIT 20\",\n  \"limit\": 20\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"columns\": [\n    \"id\",\n    \"email\",\n    \"full_name\",\n    \"password_hash\",\n    \"status\"\n  ],\n  \"rows\": [\n    {\n      \"id\": 5,\n      \"email\": \"autotest_20261204_185931@test.com\",\n      \"full_name\": \"Auto Test User\",\n      \"password_hash\": \"***MASKED***\",\n      \"status\": 1\n    }\n  ],\n  \"row_count\": 1,\n  \"duration_ms\": 55.62\n}"
+        }
+      ],
+      "parameters": []
+    }
+  ],
+  "start": 1796394132000,
+  "stop": 1796394171000,
+  "status": "passed",
+  "statusDetails": null,
+  "description": "Tested POST /api/register with unique email autotest_20261204_185931@test.com, fullName \"Auto Test User\", password \"Test@1234\". API returned 201 with userId 5. Verified database: user exists with email stored in lowercase, full_name matches, password_hash is a bcrypt hash (not plain text), status=1 (active). All checks passed.",
+  "descriptionHtml": null
+}

@@ -1,0 +1,158 @@
+{
+  "uuid": "run_20261204_195546_4b6e1487",
+  "historyId": "run_20261204_195546_4b6e1487",
+  "name": "Test login creates token and verify token format is URL-safe",
+  "fullName": "API Test: Test login creates token and verify token format is URL-safe",
+  "labels": [
+    {
+      "name": "framework",
+      "value": "api-tester"
+    },
+    {
+      "name": "language",
+      "value": "python"
+    },
+    {
+      "name": "thread",
+      "value": "main"
+    },
+    {
+      "name": "feature",
+      "value": "login"
+    },
+    {
+      "name": "test-type",
+      "value": "positive"
+    }
+  ],
+  "links": [],
+  "parameters": [],
+  "steps": [
+    {
+      "name": "Step 1: call_api",
+      "start": 1796394368000,
+      "stop": 1796394368579,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"method\": \"POST\",\n  \"url\": \"http://127.0.0.1:8000/api/register\",\n  \"headers\": {\n    \"Content-Type\": \"application/json\"\n  },\n  \"body\": {\n    \"email\": \"autotest_20261204_185930@test.com\",\n    \"fullName\": \"Test User\",\n    \"password\": \"***MASKED***\"\n  }\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"status_code\": 409,\n  \"response_body\": {\n    \"detail\": \"Email already registered\"\n  },\n  \"duration_ms\": 579.92\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 2: call_api",
+      "start": 1796394371000,
+      "stop": 1796394371536,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"method\": \"POST\",\n  \"url\": \"http://127.0.0.1:8000/api/register\",\n  \"headers\": {\n    \"Content-Type\": \"application/json\"\n  },\n  \"body\": {\n    \"email\": \"autotest_20261204_185931@test.com\",\n    \"fullName\": \"Test User\",\n    \"password\": \"***MASKED***\"\n  }\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"status_code\": 409,\n  \"response_body\": {\n    \"detail\": \"Email already registered\"\n  },\n  \"duration_ms\": 536.16\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 3: call_api",
+      "start": 1796394375000,
+      "stop": 1796394375522,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"method\": \"POST\",\n  \"url\": \"http://127.0.0.1:8000/api/register\",\n  \"headers\": {\n    \"Content-Type\": \"application/json\"\n  },\n  \"body\": {\n    \"email\": \"autotest_20261204185935@test.com\",\n    \"fullName\": \"Test User\",\n    \"password\": \"***MASKED***\"\n  }\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"status_code\": 201,\n  \"response_body\": {\n    \"userId\": 9,\n    \"message\": \"User registered successfully\"\n  },\n  \"duration_ms\": 522.21\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 4: call_api",
+      "start": 1796394379000,
+      "stop": 1796394379552,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"method\": \"POST\",\n  \"url\": \"http://127.0.0.1:8000/api/login\",\n  \"headers\": {\n    \"Content-Type\": \"application/json\"\n  },\n  \"body\": {\n    \"email\": \"autotest_20261204185935@test.com\",\n    \"password\": \"***MASKED***\"\n  }\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"status_code\": 200,\n  \"response_body\": {\n    \"userId\": 9,\n    \"token\": \"pYgUPy...\",\n    \"message\": \"Login successful\"\n  },\n  \"duration_ms\": 552.63\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 5: run_db_query",
+      "start": 1796394383000,
+      "stop": 1796394383053,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"sql\": \"SELECT * FROM auth_tokens WHERE user_id = 9 LIMIT 20\",\n  \"limit\": 20\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"columns\": [\n    \"token\",\n    \"user_id\",\n    \"created_at\"\n  ],\n  \"rows\": [\n    {\n      \"token\": \"pYgUPy...\",\n      \"user_id\": 9,\n      \"created_at\": \"2026-12-04 19:56:19.416898\"\n    }\n  ],\n  \"row_count\": 1,\n  \"duration_ms\": 53.66\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 6: run_db_query",
+      "start": 1796394384000,
+      "stop": 1796394384150,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"sql\": \"SELECT * FROM login_audit WHERE user_id = 9 LIMIT 20\",\n  \"limit\": 20\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"columns\": [\n    \"id\",\n    \"user_id\",\n    \"email_attempted\",\n    \"success\",\n    \"login_time\"\n  ],\n  \"rows\": [\n    {\n      \"id\": 6,\n      \"user_id\": 9,\n      \"email_attempted\": \"autotest_20261204185935@test.com\",\n      \"success\": true,\n      \"login_time\": \"2026-12-04 19:56:19.416898\"\n    }\n  ],\n  \"row_count\": 1,\n  \"duration_ms\": 150.87\n}"
+        }
+      ],
+      "parameters": []
+    }
+  ],
+  "start": 1796394346000,
+  "stop": 1796394397000,
+  "status": "passed",
+  "statusDetails": null,
+  "description": "Tested login token creation and URL-safe format:\n1. Registered new user: autotest_20261204185935@test.com (userId: 9)\n2. Called POST /api/login with correct credentials\n3. Response: 200 OK with token \"pYgUPyJOwKiZ5Wmeznhx9Txh15YoMLSk9YAm2e9OgFE\"\n4. Verified database:\n   - auth_tokens: 1 row for user_id=9 with matching token\n   - login_audit: 1 row for user_id=9 with success=true\n5. Token format verification: Token contains only alphanumeric characters (A-Z, a-z, 0-9), no special characters requiring URL encoding (+, /, =, etc.) - therefore URL-safe",
+  "descriptionHtml": null
+}

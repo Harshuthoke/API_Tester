@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Tester - Test Report</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f8fafc; color: #1f2937; }
+        .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+        @media (max-width: 1024px) { .layout { grid-template-columns: 1fr; } }
+        
+        /* Sidebar */
+        .sidebar { background: #fff; border-right: 1px solid #e5e7eb; padding: 1.5rem; overflow-y: auto; position: sticky; top: 0; height: 100vh; }
+        .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb; }
+        .sidebar-title { font-size: 1.125rem; font-weight: 700; color: #111827; }
+        .user-badge { font-size: 0.625rem; font-weight: 600; padding: 0.125rem 0.5rem; border-radius: 9999px; text-transform: uppercase; }
+        .user-badge.admin { background: #fef3c7; color: #92400e; }
+        .user-badge.qa_lead { background: #dbeafe; color: #1e40af; }
+        .user-badge.viewer { background: #f3f4f6; color: #6b7280; }
+        .nav { display: flex; flex-direction: column; gap: 0.25rem; }
+        .nav-link { padding: 0.625rem 1rem; border-radius: 8px; color: #4b5563; font-weight: 500; text-decoration: none; transition: all 0.15s; }
+        .nav-link:hover { background: #f3f4f6; color: #111827; }
+        .nav-link.active { background: #eff6ff; color: #3b82f6; }
+        .sidebar-section { margin-top: 2rem; }
+        .sidebar-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 0.5rem; }
+        .btn-logout { width: 100%; padding: 0.625rem; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; color: #4b5563; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+        .btn-logout:hover { background: #f9fafb; border-color: #ef4444; color: #ef4444; }
+        
+        /* Main */
+        .main { padding: 2rem; overflow-y: auto; }
+        .report-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        .report-title { font-size: 1.5rem; font-weight: 700; color: #111827; }
+        .report-meta { color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; }
+        .verdict-badge { padding: 0.5rem 1rem; border-radius: 9999px; font-weight: 700; font-size: 0.875rem; white-space: nowrap; }
+        .verdict-badge.pass { background: #dcfce7; color: #166534; }
+        .verdict-badge.fail { background: #fee2e2; color: #991b1b; }
+        .verdict-badge.running { background: #fef3c7; color: #92400e; }
+        .verdict-badge.none { background: #f3f4f6; color: #6b7280; }
+        .header-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .btn-secondary { padding: 0.625rem 1.25rem; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; color: #374151; font-weight: 500; cursor: pointer; transition: all 0.15s; text-decoration: none; }
+        .btn-secondary:hover { background: #f9fafb; }
+        .btn-primary { padding: 0.625rem 1.25rem; background: #3b82f6; color: #fff; border: none; border-radius: 8px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-verify { padding: 0.625rem 1.25rem; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; color: #374151; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+        .btn-verify:hover { background: #f0fdf4; border-color: #22c55e; color: #166534; }
+        .btn-verify.verified { background: #dcfce7; border-color: #22c55e; color: #166534; }
+        .btn-verify.failed { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+        
+        /* Summary Cards */
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .summary-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.25rem; }
+        .summary-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 0.5rem; }
+        .summary-value { font-size: 1.75rem; font-weight: 700; color: #111827; line-height: 1; }
+        
+        /* Filters */
+        .filters-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center; }
+        .filter-group { display: flex; align-items: center; gap: 0.5rem; }
+        .filter-label { font-size: 0.75rem; font-weight: 500; color: #374151; white-space: nowrap; }
+        .filter-select { padding: 0.5rem 1rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem; background: #fff; }
+        .filter-search { padding: 0.5rem 1rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem; width: 250px; }
+        
+        /* Evidence Steps */
+        .steps-container { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+        .step-card { border-bottom: 1px solid #f3f4f6; }
+        .step-card:last-child { border-bottom: none; }
+        .step-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; background: #f9fafb; }
+        .step-title { font-weight: 600; color: #1f2937; }
+        .step-meta { display: flex; gap: 1.5rem; font-size: 0.75rem; color: #6b7280; }
+        .step-content { padding: 1rem 1.5rem; }
+        .step-section { margin-bottom: 1rem; }
+        .step-section:last-child { margin-bottom: 0; }
+        .section-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 0.5rem; display: block; }
+        .step-pre { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 0.75rem; overflow: auto; font-family: monospace; font-size: 0.75rem; line-height: 1.5; max-height: 300px; white-space: pre; }
+        .step-pre.request { border-left: 3px solid #3b82f6; }
+        .step-pre.response { border-left: 3px solid #10b981; }
+        .step-pre.error { border-left: 3px solid #ef4444; }
+        
+        /* AI Summary */
+        .ai-summary { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 1.25rem; margin-top: 2rem; }
+        .ai-summary-label { font-size: 0.75rem; color: #92400e; font-style: italic; margin-bottom: 0.75rem; display: block; }
+        .ai-summary-content { font-size: 0.875rem; line-height: 1.6; color: #1f2937; white-space: pre-wrap; }
+        
+        /* Loading/Empty */
+        .loading { display: flex; align-items: center; justify-content: center; padding: 3rem; color: #6b7280; }
+        .spinner { width: 24px; height: 24px; border: 2px solid #e5e7eb; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 1rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .empty-state { text-align: center; padding: 3rem; color: #6b7280; }
+        .error-state { text-align: center; padding: 3rem; color: #ef4444; }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <span class="sidebar-title">API Tester</span>
+                <span class="user-badge" id="userRoleBadge">Viewer</span>
+            </div>
+            <nav class="nav">
+                <a href="/dashboard.html" class="nav-link">Dashboard</a>
+                <a href="/report.html" class="nav-link active">Reports</a>
+                <a href="/allure/" class="nav-link" target="_blank">Allure Report</a>
+            </nav>
+            <div class="sidebar-section">
+                <div class="sidebar-label">Account</div>
+                <button class="btn-logout" id="logoutBtn">Sign Out</button>
+            </div>
+        </aside>
+        
+        <!-- Main -->
+        <main class="main">
+            <!-- Report Header -->
+            <header class="report-header" id="reportHeader">
+                <div>
+                    <h1 class="report-title" id="reportPrompt">Loading...</h1>
+                    <div class="report-meta" id="reportMeta">Run ID: <span id="reportRunId">-</span> | Started: <span id="reportStarted">-</span></div>
+                </div>
+                <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+                    <span class="verdict-badge" id="verdictBadge">Loading...</span>
+                    <div class="header-actions">
+                        <a href="#" class="btn-secondary" id="downloadHtmlBtn">HTML</a>
+                        <a href="#" class="btn-secondary" id="downloadPdfBtn">PDF</a>
+                        <a href="#" class="btn-secondary" id="downloadJunitBtn">JUnit</a>
+                        <a href="#" class="btn-primary" id="viewAllureBtn" target="_blank">Allure</a>
+                        <button class="btn-verify" id="verifyIntegrityBtn">Verify Integrity</button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Summary Cards -->
+            <div class="summary-grid" id="summaryGrid" style="display:none;">
+                <div class="summary-card"><div class="summary-label">Steps</div><div class="summary-value" id="summarySteps">-</div></div>
+                <div class="summary-card"><div class="summary-label">API Calls</div><div class="summary-value" id="summaryApiCalls">-</div></div>
+                <div class="summary-card"><div class="summary-label">DB Queries</div><div class="summary-value" id="summaryDbQueries">-</div></div>
+                <div class="summary-card"><div class="summary-label">Duration</div><div class="summary-value" id="summaryDuration">-</div></div>
+            </div>
+            
+            <!-- Filters -->
+            <div class="filters-bar" id="filtersBar" style="display:none;">
+                <div class="filter-group">
+                    <span class="filter-label">Status</span>
+                    <select class="filter-select" id="statusFilter">
+                        <option value="">All</option>
+                        <option value="passed">Passed</option>
+                        <option value="failed">Failed</option>
+                        <option value="error">Error</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <span class="filter-label">Tool</span>
+                    <select class="filter-select" id="toolFilter">
+                        <option value="">All</option>
+                        <option value="call_api">API Call</option>
+                        <option value="run_db_query">DB Query</option>
+                    </select>
+                </div>
+                <input type="text" class="filter-search" id="searchFilter" placeholder="Search steps...">
+            </div>
+            
+            <!-- Evidence Steps -->
+            <div class="steps-container" id="stepsContainer">
+                <div class="loading"><span class="spinner"></span>Loading evidence...</div>
+            </div>
+            
+            <!-- AI Summary -->
+            <div class="ai-summary" id="aiSummary" style="display:none;">
+                <span class="ai-summary-label">⚠️ AI-written summary: verify against the recorded steps above</span>
+                <div class="ai-summary-content" id="aiSummaryContent"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Auth check
+        const token = localStorage.getItem('api_tester_token');
+        if (!token) {
+            window.location.href = '/login.html';
+        }
+        
+        const headers = { 'Authorization': `Bearer ${token}` };
+        const urlParams = new URLSearchParams(window.location.search);
+        const runId = urlParams.get('run_id');
+        
+        if (!runId) {
+            loadRunsList();
+        } else {
+            loadReport(runId);
+        }
+        
+        async function loadReport(runId) {
+            try {
+                const response = await fetch(`/runs/${runId}`, { headers });
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        localStorage.removeItem('api_tester_token');
+                        window.location.href = '/login.html';
+                        return;
+                    }
+                    throw new Error('Failed to load report');
+                }
+                
+                const data = await response.json();
+                renderReport(data);
+                
+                // Setup download links
+                document.getElementById('downloadHtmlBtn').href = `/runs/${runId}/download`;
+                document.getElementById('downloadPdfBtn').href = `/runs/${runId}/download`; // Will trigger PDF generation
+                document.getElementById('downloadJunitBtn').href = `/api/reports/${runId}/junit`;
+                document.getElementById('viewAllureBtn').href = `/allure/`;
+                
+            } catch (err) {
+                console.error('Report load error:', err);
+                document.getElementById('stepsContainer').innerHTML = 
+                    '<div class="error-state">Failed to load report. <a href="/dashboard.html">Back to Dashboard</a></div>';
+            }
+        }
+        
+        async function loadRunsList() {
+            try {
+                document.getElementById('stepsContainer').innerHTML = 
+                    '<div class="loading"><span class="spinner"></span>Loading runs...</div>';
+                
+                const resp = await fetch('/runs', { headers });
+                if (!resp.ok) throw new Error('Failed to load runs');
+                const runs = await resp.json();
+                
+                renderRunsList(runs);
+            } catch (err) {
+                console.error('Runs list load error:', err);
+                document.getElementById('stepsContainer').innerHTML = 
+                    '<div class="error-state">Failed to load runs. <a href="/dashboard.html">Back to Dashboard</a></div>';
+            }
+        }
+        
+        function renderRunsList(runs) {
+            const container = document.getElementById('stepsContainer');
+            
+            if (!runs || runs.length === 0) {
+                container.innerHTML = '<div class="empty-state">No test runs yet. <a href="/index.html" style="color:#3b82f6;">Run a test</a></div>';
+                return;
+            }
+            
+            // Hide report header elements when showing list
+            document.getElementById('reportHeader').style.display = 'none';
+            document.getElementById('summaryGrid').style.display = 'none';
+            document.getElementById('filtersBar').style.display = 'none';
+            document.getElementById('aiSummary').style.display = 'none';
+            
+            container.innerHTML = `
+                <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h2 style="margin: 0; font-size: 1.125rem; font-weight: 600;">All Test Runs</h2>
+                    <p style="margin: 0.5rem 0 0; color: #6b7280; font-size: 0.875rem;">${runs.length} run(s) — Click a run to view details</p>
+                </div>
+                <div class="table-card" style="border-radius: 0; border: none; box-shadow: none;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Run ID</th>
+                                <th>Prompt</th>
+                                <th>Verdict</th>
+                                <th>Duration</th>
+                                <th>Started</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="runsListBody">
+                            ${runs.map(run => {
+                                const verdict = run.verdict?.toLowerCase() || (run.status === 'running' ? 'running' : 'none');
+                                const verdictLabel = run.verdict || (run.status === 'running' ? 'Running' : '-');
+                                const duration = run.finished_at && run.started_at 
+                                    ? Math.round((new Date(run.finished_at) - new Date(run.started_at)) / 1000) + 's'
+                                    : '-';
+                                
+                                return `
+                                    <tr style="cursor:pointer;" onclick="window.location.href='/report.html?run_id=${run.run_id}'">
+                                        <td><code style="font-size:0.75rem;">${run.run_id}</code></td>
+                                        <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(run.prompt)}</td>
+                                        <td><span class="verdict-badge ${verdict}">${verdictLabel}</span></td>
+                                        <td>${duration}</td>
+                                        <td>${formatDate(run.started_at)}</td>
+                                        <td><button class="btn-secondary" style="padding:0.25rem 0.75rem;font-size:0.75rem;" onclick="event.stopPropagation(); window.location.href='/report.html?run_id=${run.run_id}'">View</button></td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+        
+        function renderReport(data) {
+            // Header
+            document.getElementById('reportPrompt').textContent = data.prompt || 'Unknown test';
+            document.getElementById('reportRunId').textContent = data.run_id;
+            document.getElementById('reportStarted').textContent = formatDate(data.started_at);
+            
+            const verdict = data.verdict?.toLowerCase() || (data.status === 'running' ? 'running' : 'none');
+            const verdictLabel = data.verdict || (data.status === 'running' ? 'Running' : 'No verdict');
+            const badge = document.getElementById('verdictBadge');
+            badge.textContent = verdictLabel;
+            badge.className = `verdict-badge ${verdict}`;
+            
+            // Summary
+            const steps = data.steps || [];
+            const apiCalls = steps.filter(s => s.tool === 'call_api').length;
+            const dbQueries = steps.filter(s => s.tool === 'run_db_query').length;
+            const totalDuration = steps.reduce((sum, s) => sum + (s.duration_ms || 0), 0);
+            
+            document.getElementById('summarySteps').textContent = steps.length;
+            document.getElementById('summaryApiCalls').textContent = apiCalls;
+            document.getElementById('summaryDbQueries').textContent = dbQueries;
+            document.getElementById('summaryDuration').textContent = (totalDuration / 1000).toFixed(1) + 's';
+            document.getElementById('summaryGrid').style.display = 'grid';
+            
+            // Filters
+            document.getElementById('filtersBar').style.display = 'flex';
+            
+            // Steps
+            renderSteps(steps);
+            
+            // AI Summary
+            if (data.ai_summary) {
+                document.getElementById('aiSummary').style.display = 'block';
+                document.getElementById('aiSummaryContent').textContent = data.ai_summary;
+            }
+        }
+        
+        function renderSteps(steps) {
+            const container = document.getElementById('stepsContainer');
+            
+            if (!steps || steps.length === 0) {
+                container.innerHTML = '<div class="empty-state">No steps recorded</div>';
+                return;
+            }
+            
+            container.innerHTML = steps.map(step => {
+                const hasError = step.response?.error;
+                const isApiCall = step.tool === 'call_api';
+                const isDbQuery = step.tool === 'run_db_query';
+                
+                return `
+                    <div class="step-card" data-tool="${step.tool}" data-status="${hasError ? 'failed' : 'passed'}">
+                        <div class="step-header">
+                            <span class="step-title">Step ${step.step}: ${step.tool}</span>
+                            <div class="step-meta">
+                                <span>${formatDate(step.timestamp)}</span>
+                                <span>${step.duration_ms?.toFixed(1) || '0'} ms</span>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            ${renderStepSection('Request', step.request, 'request')}
+                            ${renderStepSection('Response', step.response, hasError ? 'error' : (isApiCall ? 'response' : ''))}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Setup filter listeners
+            setupFilters();
+        }
+        
+        function renderStepSection(label, data, type) {
+            if (!data || (typeof data === 'object' && Object.keys(data).length === 0)) return '';
+            const json = JSON.stringify(data, null, 2);
+            const cssClass = type || '';
+            return `
+                <div class="step-section">
+                    <span class="section-label">${label}</span>
+                    <pre class="step-pre ${cssClass}">${escapeHtml(json)}</pre>
+                </div>
+            `;
+        }
+        
+        function setupFilters() {
+            const statusFilter = document.getElementById('statusFilter');
+            const toolFilter = document.getElementById('toolFilter');
+            const searchFilter = document.getElementById('searchFilter');
+            const cards = document.querySelectorAll('.step-card');
+            
+            function applyFilters() {
+                const statusVal = statusFilter.value;
+                const toolVal = toolFilter.value;
+                const searchVal = searchFilter.value.toLowerCase();
+                
+                cards.forEach(card => {
+                    const statusMatch = !statusVal || card.dataset.status === statusVal;
+                    const toolMatch = !toolVal || card.dataset.tool === toolVal;
+                    const text = card.textContent.toLowerCase();
+                    const searchMatch = !searchVal || text.includes(searchVal);
+                    
+                    card.style.display = (statusMatch && toolMatch && searchMatch) ? '' : 'none';
+                });
+            }
+            
+            statusFilter.addEventListener('change', applyFilters);
+            toolFilter.addEventListener('change', applyFilters);
+            searchFilter.addEventListener('input', applyFilters);
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function formatDate(iso) {
+            if (!iso) return '-';
+            const d = new Date(iso);
+            return d.toLocaleString(undefined, { 
+                month: 'short', day: 'numeric', 
+                hour: '2-digit', minute: '2-digit', second: '2-digit' 
+            });
+        }
+        
+        // Verify Integrity
+        document.getElementById('verifyIntegrityBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('verifyIntegrityBtn');
+            const runId = new URLSearchParams(window.location.search).get('run_id');
+            if (!runId) return;
+            
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+            btn.classList.remove('verified', 'failed');
+            
+            try {
+                const resp = await fetch('/admin/compliance/verify/' + runId, { headers });
+                const data = await resp.json();
+                
+                if (data.valid) {
+                    btn.textContent = 'Verified ✓';
+                    btn.classList.add('verified');
+                } else {
+                    btn.textContent = 'Failed ✗';
+                    btn.classList.add('failed');
+                    btn.title = data.error || 'Integrity check failed';
+                }
+            } catch (err) {
+                btn.textContent = 'Error';
+                btn.classList.add('failed');
+            } finally {
+                btn.disabled = false;
+                if (data?.valid) {
+                    setTimeout(() => {
+                        btn.textContent = 'Verify Integrity';
+                        btn.classList.remove('verified', 'failed');
+                    }, 3000);
+                }
+            }
+        });
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('api_tester_token');
+            localStorage.removeItem('api_tester_user');
+            window.location.href = '/login.html';
+        });
+    </script>
+</body>
+</html>

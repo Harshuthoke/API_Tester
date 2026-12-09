@@ -1,0 +1,33 @@
+{
+  "uuid": "run_20261204_194833_304e6601",
+  "historyId": "run_20261204_194833_304e6601",
+  "name": "test",
+  "fullName": "API Test: test",
+  "labels": [
+    {
+      "name": "framework",
+      "value": "api-tester"
+    },
+    {
+      "name": "language",
+      "value": "python"
+    },
+    {
+      "name": "thread",
+      "value": "main"
+    },
+    {
+      "name": "test-type",
+      "value": "positive"
+    }
+  ],
+  "links": [],
+  "parameters": [],
+  "steps": [],
+  "start": 1796393913000,
+  "stop": 1796397807218,
+  "status": "broken",
+  "statusDetails": null,
+  "description": "test",
+  "descriptionHtml": null
+}

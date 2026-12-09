@@ -1,0 +1,142 @@
+{
+  "uuid": "run_20261204_195348_3056722c",
+  "historyId": "run_20261204_195348_3056722c",
+  "name": "Test login with a valid user and verify login_audit and auth_tokens",
+  "fullName": "API Test: Test login with a valid user and verify login_audit and auth_tokens",
+  "labels": [
+    {
+      "name": "framework",
+      "value": "api-tester"
+    },
+    {
+      "name": "language",
+      "value": "python"
+    },
+    {
+      "name": "thread",
+      "value": "main"
+    },
+    {
+      "name": "feature",
+      "value": "login"
+    },
+    {
+      "name": "test-type",
+      "value": "positive"
+    }
+  ],
+  "links": [],
+  "parameters": [],
+  "steps": [
+    {
+      "name": "Step 1: call_api",
+      "start": 1796394243000,
+      "stop": 1796394243614,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"method\": \"POST\",\n  \"url\": \"http://127.0.0.1:8000/api/register\",\n  \"headers\": {\n    \"Content-Type\": \"application/json\"\n  },\n  \"body\": {\n    \"email\": \"autotest_20261204_190000@test.com\",\n    \"fullName\": \"Test User\",\n    \"password\": \"***MASKED***\"\n  }\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"status_code\": 201,\n  \"response_body\": {\n    \"userId\": 6,\n    \"message\": \"User registered successfully\"\n  },\n  \"duration_ms\": 614.11\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 2: call_api",
+      "start": 1796394246000,
+      "stop": 1796394246521,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"method\": \"POST\",\n  \"url\": \"http://127.0.0.1:8000/api/login\",\n  \"headers\": {\n    \"Content-Type\": \"application/json\"\n  },\n  \"body\": {\n    \"email\": \"autotest_20261204_190000@test.com\",\n    \"password\": \"***MASKED***\"\n  }\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"status_code\": 200,\n  \"response_body\": {\n    \"userId\": 6,\n    \"token\": \"Eaq-vd...\",\n    \"message\": \"Login successful\"\n  },\n  \"duration_ms\": 521.11\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 3: run_db_query",
+      "start": 1796394249000,
+      "stop": 1796394249052,
+      "status": "failed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"sql\": \"SELECT * FROM login_audit WHERE email = 'autotest_20261204_190000@test.com' ORDER BY id DESC LIMIT 5\",\n  \"limit\": 20\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"columns\": [],\n  \"rows\": [],\n  \"row_count\": 0,\n  \"duration_ms\": 52.64,\n  \"error\": \"Database error: column \\\"email\\\" does not exist\\nLINE 1: SELECT * FROM login_audit WHERE email = 'autotest_20261204_1...\\n                                        ^\\n\"\n}"
+        }
+      ],
+      "parameters": [],
+      "statusDetails": {
+        "message": "Database error: column \"email\" does not exist\nLINE 1: SELECT * FROM login_audit WHERE email = 'autotest_20261204_1...\n                                        ^\n",
+        "trace": "Database error: column \"email\" does not exist\nLINE 1: SELECT * FROM login_audit WHERE email = 'autotest_20261204_1...\n                                        ^\n"
+      }
+    },
+    {
+      "name": "Step 4: run_db_query",
+      "start": 1796394253000,
+      "stop": 1796394253048,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"sql\": \"SELECT * FROM login_audit WHERE email_attempted = 'autotest_20261204_190000@test.com' ORDER BY id DESC LIMIT 5\",\n  \"limit\": 20\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"columns\": [\n    \"id\",\n    \"user_id\",\n    \"email_attempted\",\n    \"success\",\n    \"login_time\"\n  ],\n  \"rows\": [\n    {\n      \"id\": 5,\n      \"user_id\": 6,\n      \"email_attempted\": \"autotest_20261204_190000@test.com\",\n      \"success\": true,\n      \"login_time\": \"2026-12-04 19:54:06.752463\"\n    }\n  ],\n  \"row_count\": 1,\n  \"duration_ms\": 48.91\n}"
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "name": "Step 5: run_db_query",
+      "start": 1796394256000,
+      "stop": 1796394256055,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"sql\": \"SELECT * FROM auth_tokens WHERE user_id = 6 ORDER BY created_at DESC LIMIT 5\",\n  \"limit\": 20\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"columns\": [\n    \"token\",\n    \"user_id\",\n    \"created_at\"\n  ],\n  \"rows\": [\n    {\n      \"token\": \"Eaq-vd...\",\n      \"user_id\": 6,\n      \"created_at\": \"2026-12-04 19:54:06.752463\"\n    }\n  ],\n  \"row_count\": 1,\n  \"duration_ms\": 55.03\n}"
+        }
+      ],
+      "parameters": []
+    }
+  ],
+  "start": 1796394228000,
+  "stop": 1796394264000,
+  "status": "passed",
+  "statusDetails": null,
+  "description": "Tested login with valid user credentials. \n1. Registered a new user with unique email: autotest_20261204_190000@test.com (userId: 6)\n2. Called POST /api/login with correct email and password (Test@1234)\n3. Login returned 200 status with token: Eaq-vdCQhyztU3QIr-F6WIDJycWeZtF5MkRDQ2FJADU\n4. Verified login_audit table: found row with user_id=6, email_attempted=autotest_20261204_190000@test.com, success=true\n5. Verified auth_tokens table: found row with user_id=6, token matching the returned token\nAll checks passed.",
+  "descriptionHtml": null
+}

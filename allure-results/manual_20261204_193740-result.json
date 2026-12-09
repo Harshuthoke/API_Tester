@@ -1,0 +1,54 @@
+{
+  "uuid": "manual_20261204_193740",
+  "historyId": "manual_20261204_193740",
+  "name": "",
+  "fullName": "API Test: ",
+  "labels": [
+    {
+      "name": "framework",
+      "value": "api-tester"
+    },
+    {
+      "name": "language",
+      "value": "python"
+    },
+    {
+      "name": "thread",
+      "value": "main"
+    },
+    {
+      "name": "test-type",
+      "value": "positive"
+    }
+  ],
+  "links": [],
+  "parameters": [],
+  "steps": [
+    {
+      "name": "Step 1: run_db_query",
+      "start": 1796393260000,
+      "stop": 1796393260059,
+      "status": "passed",
+      "steps": [],
+      "attachments": [
+        {
+          "name": "Request",
+          "type": "application/json",
+          "content": "{\n  \"sql\": \"SELECT * FROM users WHERE email = 'autotest_20261204_185930@test.com' LIMIT 20\",\n  \"limit\": 20\n}"
+        },
+        {
+          "name": "Response",
+          "type": "application/json",
+          "content": "{\n  \"columns\": [\n    \"id\",\n    \"email\",\n    \"full_name\",\n    \"password_hash\",\n    \"status\",\n    \"created_at\"\n  ],\n  \"rows\": [\n    {\n      \"id\": 2,\n      \"email\": \"autotest_20261204_185930@test.com\",\n      \"full_name\": \"Auto Test User\",\n      \"password_hash\": \"***MASKED***\",\n      \"status\": 1,\n      \"created_at\": \"2026-12-04 19:37:35.764355\"\n    }\n  ],\n  \"row_count\": 1,\n  \"duration_ms\": 59.14\n}"
+        }
+      ],
+      "parameters": []
+    }
+  ],
+  "start": 1796393260000,
+  "stop": 1796397807152,
+  "status": "broken",
+  "statusDetails": null,
+  "description": "",
+  "descriptionHtml": null
+}

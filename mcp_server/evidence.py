@@ -2,6 +2,7 @@
 Evidence Logging - Automatic logging of all tool calls with masking of secrets.
 """
 
+import hashlib
 import json
 import os
 import threading
@@ -13,6 +14,8 @@ from copy import deepcopy
 ROOT = Path(__file__).parent.parent
 EVIDENCE_DIR = ROOT / "evidence"
 CURRENT_RUN_FILE = EVIDENCE_DIR / ".current_run"
+HASH_INDEX_FILE = EVIDENCE_DIR / ".hash_index.json"
+AUDIT_LOG_FILE = EVIDENCE_DIR / "audit.log.jsonl"
 
 # Thread-local storage for run_id
 _thread_local = threading.local()
@@ -79,12 +82,60 @@ def load_evidence(run_id: str) -> Dict[str, Any]:
     }
 
 
+def _compute_hash(data: Dict[str, Any]) -> str:
+    """Compute SHA-256 hash of evidence data."""
+    json_bytes = json.dumps(data, sort_keys=True, default=str).encode()
+    return hashlib.sha256(json_bytes).hexdigest()
+
+
+def _load_hash_index() -> Dict[str, Any]:
+    """Load hash index from file."""
+    if HASH_INDEX_FILE.exists():
+        try:
+            with HASH_INDEX_FILE.open() as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
+
+
+def _save_hash_index(index: Dict[str, Any]) -> None:
+    """Save hash index to file."""
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    with HASH_INDEX_FILE.open('w') as f:
+        json.dump(index, f, indent=2)
+
+
+def _write_audit_log(event: str, run_id: str, user: str = "system", details: Optional[Dict] = None) -> None:
+    """Write audit log entry (append-only JSONL)."""
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    entry = {
+        "event": event,
+        "run_id": run_id,
+        "user": user,
+        "timestamp": datetime.now().isoformat(timespec='seconds'),
+        "details": details or {}
+    }
+    with AUDIT_LOG_FILE.open('a') as f:
+        f.write(json.dumps(entry) + '\n')
+
+
 def save_evidence_data(evidence: Dict[str, Any]) -> None:
-    """Save evidence to file."""
+    """Save evidence to file and update hash index."""
     path = get_evidence_path(evidence["run_id"])
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
     with path.open('w') as f:
         json.dump(evidence, f, indent=2, default=str)
+    
+    # Update hash index
+    evidence_hash = _compute_hash(evidence)
+    index = _load_hash_index()
+    index[evidence["run_id"]] = {
+        "hash": evidence_hash,
+        "timestamp": datetime.now().isoformat(timespec='seconds'),
+        "size": path.stat().st_size
+    }
+    _save_hash_index(index)
 
 
 def mask_secrets(obj: Any) -> Any:
@@ -162,6 +213,56 @@ def update_evidence_prompt(prompt: str) -> None:
     evidence = load_evidence(run_id)
     evidence["prompt"] = prompt
     save_evidence_data(evidence)
+    _write_audit_log("run_created", run_id, details={"prompt": prompt})
+
+
+def verify_evidence_integrity(run_id: str) -> Dict[str, Any]:
+    """Verify evidence file integrity against hash index."""
+    path = get_evidence_path(run_id)
+    if not path.exists():
+        return {"valid": False, "error": "Evidence file not found", "run_id": run_id}
+    
+    try:
+        with path.open() as f:
+            evidence = json.load(f)
+    except Exception as e:
+        return {"valid": False, "error": f"Failed to load evidence: {e}", "run_id": run_id}
+    
+    current_hash = _compute_hash(evidence)
+    index = _load_hash_index()
+    stored = index.get(run_id)
+    
+    if not stored:
+        return {"valid": False, "error": "No hash record found", "run_id": run_id, "current_hash": current_hash}
+    
+    valid = current_hash == stored["hash"]
+    return {
+        "valid": valid,
+        "run_id": run_id,
+        "current_hash": current_hash,
+        "stored_hash": stored["hash"],
+        "stored_timestamp": stored.get("timestamp"),
+        "stored_size": stored.get("size"),
+        "current_size": path.stat().st_size
+    }
+
+
+def get_audit_log(limit: int = 100) -> List[Dict[str, Any]]:
+    """Get recent audit log entries."""
+    if not AUDIT_LOG_FILE.exists():
+        return []
+    
+    entries = []
+    with AUDIT_LOG_FILE.open() as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                try:
+                    entries.append(json.loads(line))
+                except Exception:
+                    pass
+    
+    return entries[-limit:]
 
 
 def finish_evidence(summary: str, verdict: str) -> None:
@@ -176,6 +277,7 @@ def finish_evidence(summary: str, verdict: str) -> None:
     evidence["ai_summary"] = summary
     evidence["verdict"] = verdict.upper()
     save_evidence_data(evidence)
+    _write_audit_log("run_completed", run_id, details={"verdict": verdict.upper()})
     clear_run_id()
 
 
@@ -188,6 +290,7 @@ def error_evidence(error: str) -> None:
     evidence["ai_summary"] = f"Error: {error}"
     evidence["verdict"] = "FAIL"
     save_evidence_data(evidence)
+    _write_audit_log("run_error", run_id, details={"error": error})
     clear_run_id()
 
 
