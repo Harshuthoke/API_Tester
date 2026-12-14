@@ -124,6 +124,13 @@
             </div>
 
             <div class="sidebar-section">
+                <div class="sidebar-label">Test Suite</div>
+                <button class="admin-btn" id="generateSuiteBtn" style="width:100%;margin-bottom:0.5rem;">Generate Suite</button>
+                <button class="run-btn" id="runSuiteBtn" style="width:100%;" disabled>Run All Tests</button>
+                <div id="suiteStatus" style="margin-top:0.5rem;font-size:0.75rem;color:#6b7280;"></div>
+            </div>
+
+            <div class="sidebar-section">
                 <div class="sidebar-label">Account</div>
                 <button class="btn-logout" id="logoutBtn">Sign Out</button>
             </div>
@@ -460,6 +467,64 @@
                 adminResult.textContent = JSON.stringify(data, null, 2);
             } catch (err) {
                 adminResult.textContent = 'Error: ' + err.message;
+            }
+        });
+
+        // Test Suite: Generate
+        document.getElementById('generateSuiteBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('generateSuiteBtn');
+            const status = document.getElementById('suiteStatus');
+            const runBtn = document.getElementById('runSuiteBtn');
+            
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+            status.textContent = 'Generating test suite...';
+            
+            try {
+                const resp = await fetch('/admin/test-suite/payments/generate', {
+                    method: 'POST',
+                    headers
+                });
+                const data = await resp.json();
+                if (resp.ok) {
+                    status.textContent = `Generated ${data.test_cases_count} test cases`;
+                    runBtn.disabled = false;
+                } else {
+                    status.textContent = 'Error: ' + data.detail;
+                }
+            } catch (err) {
+                status.textContent = 'Error: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Generate Suite';
+            }
+        });
+
+        // Test Suite: Run All
+        document.getElementById('runSuiteBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('runSuiteBtn');
+            const status = document.getElementById('suiteStatus');
+            
+            btn.disabled = true;
+            btn.textContent = 'Starting...';
+            status.textContent = 'Starting test suite...';
+            
+            try {
+                const resp = await fetch('/admin/test-suite/payments/run', {
+                    method: 'POST',
+                    headers
+                });
+                const data = await resp.json();
+                if (resp.ok) {
+                    status.textContent = `Started ${data.total} tests. Run IDs: ${data.run_ids.join(', ')}`;
+                } else {
+                    status.textContent = 'Error: ' + data.detail;
+                }
+            } catch (err) {
+                status.textContent = 'Error: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Run All Tests';
             }
         });
 

@@ -128,6 +128,12 @@
                 <a href="/allure/" class="nav-link" target="_blank">Allure Report</a>
             </nav>
             <div class="sidebar-section">
+                <div class="sidebar-label">Test Suite</div>
+                <button class="admin-btn" id="generateSuiteBtn" style="width:100%;margin-bottom:0.5rem;">Generate Suite</button>
+                <button class="run-btn" id="runSuiteBtn" style="width:100%;" disabled>Run All Tests</button>
+                <div id="suiteStatus" style="margin-top:0.5rem;font-size:0.75rem;color:var(--text-muted);"></div>
+            </div>
+            <div class="sidebar-section">
                 <div class="sidebar-label">Account</div>
                 <button class="btn-logout" id="logoutBtn">Sign Out</button>
             </div>
@@ -166,6 +172,55 @@
                     <div class="kpi-label">Critical Failures</div>
                     <div class="kpi-value" id="kpiCriticalFails">-</div>
                     <div class="kpi-sub">Last 30 days</div>
+                </div>
+            </div>
+            
+            <!-- Test Suite Progress (shown when tests are running) -->
+            <div class="test-suite-progress" id="testSuiteProgress" style="display:none; margin-bottom: 2rem;">
+                <div class="card" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.5rem; box-shadow: var(--card-shadow);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h3 style="margin: 0; font-size: 1rem; font-weight: 600; color: var(--text-primary);">Test Suite Running</h3>
+                        <span class="verdict-badge running" id="suiteOverallStatus">Running</span>
+                    </div>
+                    
+                    <!-- Overall Progress -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.875rem; font-weight: 500; color: var(--text-primary);" id="suiteProgressText">Test 1 of 11</span>
+                            <span style="font-size: 0.875rem; color: var(--text-secondary);" id="suitePercentText">0%</span>
+                        </div>
+                        <div style="height: 8px; background: var(--border-color); border-radius: 4px; overflow: hidden;">
+                            <div id="suiteProgressBar" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--success)); border-radius: 4px; transition: width 0.3s ease;"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Current Test Case -->
+                    <div style="margin-bottom: 1.5rem; padding: 1rem; background: var(--bg-tertiary); border-radius: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Current Test</span>
+                            <span class="verdict-badge" id="currentTestStatus" style="font-size: 0.625rem;">Pending</span>
+                        </div>
+                        <div style="font-weight: 500; color: var(--text-primary);" id="currentTestName">Waiting to start...</div>
+                        <div style="font-size: 0.8125rem; color: var(--text-secondary); margin-top: 0.25rem;" id="currentTestDesc"></div>
+                    </div>
+                    
+                    <!-- Current Step Progress -->
+                    <div style="margin-bottom: 1rem;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Current Step</span>
+                            <span style="font-size: 0.75rem; color: var(--text-secondary);" id="stepProgressText">Step 0 of 0</span>
+                        </div>
+                        <div style="height: 6px; background: var(--border-color); border-radius: 3px; overflow: hidden;">
+                            <div id="stepProgressBar" style="height: 100%; width: 0%; background: var(--warning); border-radius: 3px; transition: width 0.3s ease;"></div>
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;" id="currentStepDesc">No step running</div>
+                    </div>
+                    
+                    <!-- Time Elapsed -->
+                    <div style="display: flex; gap: 2rem; font-size: 0.8125rem; color: var(--text-secondary);">
+                        <div><span style="font-weight: 600; color: var(--text-primary);" id="elapsedTime">0s</span> elapsed</div>
+                        <div><span style="font-weight: 600; color: var(--text-primary);" id="testsCompleted">0</span> of <span id="totalTests">11</span> tests completed</div>
+                    </div>
                 </div>
             </div>
             
@@ -417,7 +472,227 @@
         // Initialize dark mode on load
         initDarkMode();
 
-        // Logout
+        // Test Suite: Generate
+        document.getElementById('generateSuiteBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('generateSuiteBtn');
+            const status = document.getElementById('suiteStatus');
+            const runBtn = document.getElementById('runSuiteBtn');
+            
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+            status.textContent = 'Generating test suite...';
+            
+            try {
+                const resp = await fetch('/admin/test-suite/payments/generate', {
+                    method: 'POST',
+                    headers
+                });
+                const data = await resp.json();
+                if (resp.ok) {
+                    status.textContent = 'Generated ' + data.test_cases_count + ' test cases';
+                    runBtn.disabled = false;
+                } else {
+                    status.textContent = 'Error: ' + data.detail;
+                }
+            } catch (err) {
+                status.textContent = 'Error: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Generate Suite';
+            }
+        });
+
+        // Test Suite: Run All
+        document.getElementById('runSuiteBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('runSuiteBtn');
+            const status = document.getElementById('suiteStatus');
+            
+            btn.disabled = true;
+            btn.textContent = 'Starting...';
+            status.textContent = 'Starting test suite...';
+            
+            try {
+                const resp = await fetch('/admin/test-suite/payments/run', {
+                    method: 'POST',
+                    headers
+                });
+                const data = await resp.json();
+                if (resp.ok) {
+                    status.textContent = 'Started ' + data.total + ' tests';
+                    // Start progress polling
+                    await startSuiteProgressPolling(data.run_ids);
+                } else {
+                    status.textContent = 'Error: ' + data.detail;
+                }
+            } catch (err) {
+                status.textContent = 'Error: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Run All Tests';
+            }
+        });
+
+        // Initialize dark mode on load
+        initDarkMode();
+
+        // Test Suite Progress Polling
+        let suiteProgressInterval = null;
+        let suiteStartTime = null;
+        let currentRunIds = [];
+
+        async function startSuiteProgressPolling(runIds) {
+            if (!runIds || runIds.length === 0) return;
+            
+            currentRunIds = runIds;
+            document.getElementById('testSuiteProgress').style.display = 'block';
+            document.getElementById('totalTests').textContent = runIds.length;
+            suiteStartTime = Date.now();
+            
+            if (suiteProgressInterval) clearInterval(suiteProgressInterval);
+            suiteProgressInterval = setInterval(() => pollSuiteProgress(runIds), 2000);
+            await pollSuiteProgress(runIds);
+        }
+        
+        async function pollSuiteProgress(runIds) {
+            try {
+                let currentRun = null;
+                let completedCount = 0;
+                
+                for (const runId of runIds) {
+                    const resp = await fetch('/runs/' + runId, { headers });
+                    if (!resp.ok) continue;
+                    
+                    const data = await resp.json();
+                    
+                    if (data.status === 'running') {
+                        currentRun = data;
+                    } else if (data.status === 'done' || data.status === 'error') {
+                        completedCount++;
+                    }
+                }
+                
+                if (!currentRun && completedCount === runIds.length) {
+                    clearInterval(suiteProgressInterval);
+                    suiteProgressInterval = null;
+                    updateSuiteProgressComplete(runIds.length);
+                    await loadDashboard();
+                    return;
+                }
+                
+                if (!currentRun) {
+                    updateSuiteProgress(0, runIds.length, null, 0, 0, 0, 0);
+                    return;
+                }
+                
+                const steps = currentRun.steps || [];
+                const currentStep = steps.length > 0 ? steps[steps.length - 1] : null;
+                const totalSteps = estimateTotalSteps(currentRun.test_case_id);
+                const completedBefore = runIds.indexOf(currentRun.run_id);
+                const totalStepsSoFar = completedBefore * (totalSteps || 1) + (currentStep ? currentStep.step : 0);
+                const totalStepsOverall = runIds.length * (totalSteps || 1);
+                const percent = totalStepsOverall > 0 ? Math.round((totalStepsSoFar / totalStepsOverall) * 100) : 0;
+                const elapsed = Math.round((Date.now() - suiteStartTime) / 1000);
+                
+                updateSuiteProgress(
+                    completedBefore + 1,
+                    runIds.length,
+                    currentRun,
+                    currentStep ? currentStep.step : 0,
+                    totalSteps || 1,
+                    percent,
+                    elapsed
+                );
+                
+            } catch (err) {
+                console.error('Progress poll error:', err);
+            }
+        }
+        
+        function estimateTotalSteps(testCaseId) {
+            const stepCounts = {
+                'get-api-users-user_id-happy': 4,
+                'get-api-users-user_id-no-token': 2,
+                'get-api-users-user_id-invalid-token': 2,
+                'get-api-users-user_id-not-found': 2,
+                'post-api-login-happy': 7,
+                'post-api-login-missing-email': 2,
+                'post-api-login-invalid-email': 2,
+                'post-api-register-happy': 4,
+                'post-api-register-missing-email': 3,
+                'post-api-register-invalid-email': 3,
+                'post-api-register-duplicate': 3,
+            };
+            return stepCounts[testCaseId] || 4;
+        }
+        
+        function updateSuiteProgress(currentTestNum, totalTests, currentRun, currentStepNum, totalSteps, percent, elapsed) {
+            document.getElementById('suiteProgressText').textContent = 'Test ' + currentTestNum + ' of ' + totalTests;
+            document.getElementById('suitePercentText').textContent = percent + '%';
+            document.getElementById('suiteProgressBar').style.width = percent + '%';
+            
+            if (currentRun) {
+                document.getElementById('currentTestName').textContent = currentRun.prompt?.split('\n')[0]?.replace('[Test Suite] ', '') || 'Running...';
+                document.getElementById('currentTestDesc').textContent = currentRun.test_case_id || '';
+                document.getElementById('currentTestStatus').textContent = 'Running';
+                document.getElementById('currentTestStatus').className = 'verdict-badge running';
+            }
+            
+            document.getElementById('stepProgressText').textContent = 'Step ' + currentStepNum + ' of ' + totalSteps;
+            document.getElementById('stepProgressBar').style.width = totalSteps > 0 ? Math.round((currentStepNum / totalSteps) * 100) + '%' : '0%';
+            document.getElementById('currentStepDesc').textContent = getStepDescription(currentRun?.test_case_id, currentStepNum);
+            
+            document.getElementById('elapsedTime').textContent = formatElapsed(elapsed);
+            document.getElementById('testsCompleted').textContent = Math.min(runIds.indexOf(currentRun?.run_id) + 1 || 0, runIds.length);
+            document.getElementById('totalTests').textContent = runIds.length;
+            
+            const statusBadge = document.getElementById('suiteOverallStatus');
+            statusBadge.textContent = 'Running';
+            statusBadge.className = 'verdict-badge running';
+        }
+        
+        function updateSuiteProgressComplete(totalTests) {
+            document.getElementById('testSuiteProgress').style.display = 'block';
+            document.getElementById('suiteProgressText').textContent = 'All ' + totalTests + ' tests completed';
+            document.getElementById('suitePercentText').textContent = '100%';
+            document.getElementById('suiteProgressBar').style.width = '100%';
+            document.getElementById('suiteOverallStatus').textContent = 'Complete';
+            document.getElementById('suiteOverallStatus').className = 'verdict-badge pass';
+            document.getElementById('currentTestStatus').textContent = 'Complete';
+            document.getElementById('currentTestStatus').className = 'verdict-badge pass';
+            document.getElementById('currentTestName').textContent = 'All tests completed';
+            document.getElementById('stepProgressBar').style.width = '100%';
+            document.getElementById('stepProgressText').textContent = 'All steps completed';
+            document.getElementById('currentStepDesc').textContent = 'Test suite finished';
+            document.getElementById('testsCompleted').textContent = totalTests;
+        }
+        
+        function getStepDescription(testCaseId, stepNum) {
+            const descriptions = {
+                'get-api-users-user_id-happy': ['Register prerequisite user', 'Login to get token', 'GET user with token', 'Verify in database'],
+                'post-api-login-happy': ['Login with credentials', 'Verify status 200', 'Extract token', 'Extract user ID', 'Extract email', 'Verify login_audit', 'Verify auth_tokens'],
+                'post-api-register-happy': ['Register with valid data', 'Verify status 201', 'Extract user ID', 'Verify in database'],
+                'get-api-users-user_id-no-token': ['GET user without token', 'Verify 401'],
+                'get-api-users-user_id-invalid-token': ['GET user with invalid token', 'Verify 401'],
+                'get-api-users-user_id-not-found': ['GET user with invalid ID', 'Verify 404'],
+                'post-api-login-missing-email': ['Login without email', 'Verify 422'],
+                'post-api-login-invalid-email': ['Login with invalid email', 'Verify 422'],
+                'post-api-register-missing-email': ['Register without email', 'Verify 422', 'Verify DB unchanged'],
+                'post-api-register-invalid-email': ['Register with invalid email', 'Verify 422', 'Verify DB unchanged'],
+                'post-api-register-duplicate': ['Register with duplicate email', 'Verify 409', 'Verify DB has one user'],
+            };
+            const steps = descriptions[testCaseId] || ['Step ' + stepNum];
+            return steps[stepNum - 1] || 'Step ' + stepNum;
+        }
+        
+        function formatElapsed(seconds) {
+            if (seconds < 60) return seconds + 's';
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return mins + 'm ' + secs + 's';
+        }
+        
+        // Initialize dark mode on load
+        initDarkMode();
         document.getElementById('logoutBtn').addEventListener('click', () => {
             localStorage.removeItem('api_tester_token');
             localStorage.removeItem('api_tester_user');

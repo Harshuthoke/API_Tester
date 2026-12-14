@@ -445,6 +445,157 @@ async def dashboard_recent(limit: int = 10, current_user: Dict[str, Any] = Depen
 
 
 # ============================================================
+# Test Suite Endpoints
+# ============================================================
+
+@app.get("/admin/test-suite/{app}")
+async def get_test_suite(app: str, current_user: Dict[str, Any] = Depends(require_admin)) -> Dict[str, Any]:
+    """Get generated test suite for an app. Requires admin role."""
+    gen_dir = ROOT / "apps" / app / "generated"
+    suite_file = gen_dir / "test_suite.json"
+    
+    if not suite_file.exists():
+        raise HTTPException(status_code=404, detail="Test suite not found. Generate it first.")
+    
+    with suite_file.open() as f:
+        return json.load(f)
+
+
+@app.post("/admin/test-suite/{app}/generate")
+async def generate_test_suite(app: str, current_user: Dict[str, Any] = Depends(require_admin)) -> Dict[str, Any]:
+    """Generate test suite from OpenAPI spec. Requires admin role."""
+    try:
+        import subprocess
+        import sys
+        
+        result = subprocess.run([
+            sys.executable, "-m", "generator.test_generator", app
+        ], cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+        
+        if result.returncode != 0:
+            raise HTTPException(status_code=500, detail=f"Generator failed: {result.stderr}")
+        
+        # Load and return the generated suite
+        gen_dir = ROOT / "apps" / app / "generated"
+        suite_file = gen_dir / "test_suite.json"
+        with suite_file.open() as f:
+            suite = json.load(f)
+        
+        return {"status": "generated", "test_cases_count": len(suite.get("test_cases", [])), "suite": suite}
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/admin/test-suite/{app}/run")
+async def run_test_suite(
+    app: str, 
+    background_tasks: BackgroundTasks,
+    current_user: Dict[str, Any] = Depends(require_admin)
+) -> Dict[str, Any]:
+    """Run all test cases in the suite sequentially. Requires admin role."""
+    # Load test suite
+    gen_dir = ROOT / "apps" / app / "generated"
+    suite_file = gen_dir / "test_suite.json"
+    
+    if not suite_file.exists():
+        raise HTTPException(status_code=404, detail="Test suite not found. Generate it first.")
+    
+    with suite_file.open() as f:
+        suite = json.load(f)
+    
+    test_cases = suite.get("test_cases", [])
+    if not test_cases:
+        raise HTTPException(status_code=400, detail="No test cases in suite")
+    
+    run_ids = []
+    
+    for tc in test_cases:
+        run_id = f"suite_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}"
+        
+        # Create initial evidence
+        from mcp_server.evidence import save_evidence_data
+        evidence = {
+            "run_id": run_id,
+            "prompt": f"[Test Suite] {tc['name']}",
+            "started_at": datetime.now().isoformat(timespec='seconds'),
+            "finished_at": None,
+            "status": "running",
+            "steps": [],
+            "ai_summary": "",
+            "verdict": None,
+            "test_suite": True,
+            "test_case_id": tc["id"]
+        }
+        save_evidence_data(evidence)
+        
+        # Build prompt for this test case
+        prompt = build_test_case_prompt(tc, app)
+        
+        # Run in background via opencode (like single test /run)
+        background_tasks.add_task(run_opencode_in_background, run_id, prompt)
+        run_ids.append(run_id)
+    
+    return {"status": "started", "run_ids": run_ids, "total": len(run_ids)}
+
+
+def build_test_case_prompt(test_case: Dict[str, Any], app: str) -> str:
+    """Build a prompt for opencode to execute a test case."""
+    steps = test_case.get("steps", [])
+    
+    # Build a detailed prompt for the AI agent
+    prompt = f"""Execute the test case: {test_case['name']}
+
+Description: {test_case['description']}
+Endpoint: {test_case['endpoint']}
+Type: {test_case['type']}
+
+Follow these steps exactly:
+"""
+    
+    for i, step in enumerate(steps, 1):
+        action = step.get("action")
+        if action == "call_api":
+            method = step.get("method", "")
+            path = step.get("path", "")
+            body = step.get("body_template")
+            headers = step.get("headers", {})
+            prompt += f"\n{i}. Call {method} {path}"
+            if body:
+                prompt += f" with body: {json.dumps(body)}"
+            if headers:
+                prompt += f" with headers: {json.dumps(headers)}"
+        elif action == "verify_status":
+            expected = step.get("expected")
+            prompt += f"\n{i}. Verify response status is {expected}"
+        elif action == "run_db_query":
+            sql = step.get("sql_template")
+            verify = step.get("verify", {})
+            prompt += f"\n{i}. Run DB query: {sql}"
+            if verify:
+                prompt += f" and verify: {json.dumps(verify)}"
+        elif action == "extract":
+            field = step.get("field")
+            save_as = step.get("save_as")
+            from_ = step.get("from", "response")
+            prompt += f"\n{i}. Extract {field} from {from_} and save as {save_as}"
+    
+    prompt += """
+
+Follow AGENTS.md instructions exactly:
+- Use unique emails like autotest_<timestamp>@test.com
+- Use password Test@1234
+- After API calls that change data, verify with run_db_query
+- For auth endpoints, login first and use the token
+- Call save_evidence_tool with summary and verdict at the end
+- Verdict is PASS only if every check passed
+"""
+    return prompt
+
+
+# ============================================================
 # Compliance Endpoints
 # ============================================================
 
